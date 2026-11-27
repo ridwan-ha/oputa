@@ -364,16 +364,19 @@
       }
       playingProjectVideo = video;
       video.autoplay = !userInitiated && !hoverPlayback.matches;
+      if (!userInitiated) video.muted = true;
       loadProjectVideo(video);
       video.play().then(() => {
         video.classList.add('is-playing');
         status.hidden = true;
-      }).catch(() => {
+      }).catch(error => {
         video.classList.remove('is-playing');
-        if (userInitiated || state.inView || state.hovered) {
-          status.textContent = 'Preview playback was blocked. Press Play to try again.';
-          status.hidden = false;
-        }
+        if (error.name === 'AbortError') return;
+        if (!state.manual && !state.inView && !state.hovered) return;
+        status.textContent = error.name === 'NotAllowedError'
+          ? 'Autoplay was blocked by your browser. Press Play to start this preview.'
+          : 'Preview playback failed. Press Play to try again.';
+        status.hidden = false;
       });
     }
 
